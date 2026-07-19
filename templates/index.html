@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nepal EWS - Prediction Tool</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      padding: 2rem;
+    }
+    .container { max-width: 800px; margin: 0 auto; background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    h1 { margin-bottom: 0.5rem; color: #333; }
+    .subtitle { color: #666; margin-bottom: 2rem; font-size: 14px; }
+    .form-group { margin-bottom: 1.5rem; }
+    label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #333; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+    input:focus, select:focus { outline: none; border-color: #8b1a1a; }
+    .help { font-size: 12px; color: #999; margin-top: 4px; }
+    button { background: #8b1a1a; color: white; padding: 12px 24px; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 1rem; }
+    button:hover { background: #a01f1f; }
+    .result { display: none; margin-top: 2rem; padding: 1.5rem; background: #f9f9f9; border-radius: 4px; border-left: 4px solid #8b1a1a; }
+    .result.show { display: block; }
+    .prob-large { font-size: 3rem; font-weight: bold; margin: 1rem 0; }
+    .prob-stable { color: #2c7a4b; }
+    .prob-crisis { color: #c0392b; }
+    .error { color: #c0392b; padding: 1rem; background: #fee; border-radius: 4px; margin-top: 1rem; display: none; }
+    .error.show { display: block; }
+    .loading { display: none; text-align: center; margin-top: 1rem; }
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #f3f3f3; border-top: 3px solid #8b1a1a; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Nepal Economic Distress - Prediction Tool</h1>
+  <p class="subtitle">Enter macroeconomic indicators to get a crisis probability prediction</p>
+
+  <form id="predForm" onsubmit="makePrediction(event)">
+    <div class="form-group">
+      <label>Nepal-India Inflation Spread (percentage points)</label>
+      <input type="number" id="spread" step="0.01" placeholder="-0.27" required />
+      <div class="help">Nepal inflation % minus India inflation %</div>
+    </div>
+
+    <div class="form-group">
+      <label>Current Account (% of GDP)</label>
+      <input type="number" id="ca" step="0.01" placeholder="3.91" required />
+      <div class="help">Negative value = deficit</div>
+    </div>
+
+    <div class="form-group">
+      <label>Remittances (% of GDP)</label>
+      <input type="number" id="remit" step="0.01" placeholder="25.5" required />
+      <div class="help">Remittance inflows as percentage of GDP</div>
+    </div>
+
+ <div class="form-group">
+  <label>Forex Reserves (months of import cover)</label>
+  <input type="number" id="forex_cover" step="0.1" placeholder="12.0" required />
+  <div class="help">Forex reserves in months of import cover (e.g., 7, 11, 12)</div>
+</div>
+
+<div class="form-group">
+  <label>Forex Stress Trigger (binary)</label>
+  <select id="t2_forex" required>
+    <option value="">-- Select --</option>
+    <option value="0">No (above 7 months)</option>
+    <option value="1">Yes (below 7 months)</option>
+  </select>
+  <div class="help">Is forex below 7 months threshold?</div>
+</div>
+
+    <div class="form-group">
+      <label>GDP Growth (% year-on-year)</label>
+      <input type="number" id="gdp" step="0.01" placeholder="3.67" required />
+      <div class="help">Prior year GDP growth rate</div>
+    </div>
+
+    <div class="form-group">
+      <label>Year (optional)</label>
+      <input type="text" id="year" placeholder="2025" />
+    </div>
+
+    <button type="submit">Generate Prediction</button>
+  </form>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Analyzing...</p>
+  </div>
+
+  <div class="error" id="error"></div>
+
+  <div class="result" id="result">
+    <h2>Prediction Result</h2>
+    <p>Crisis Probability:</p>
+    <div class="prob-large" id="prob"></div>
+    <div id="classification"></div>
+    <div id="shap" style="margin-top: 1.5rem;"></div>
+  </div>
+</div>
+
+<script>
+async function makePrediction(e) {
+  e.preventDefault();
+  
+  console.log("Form submitted");
+  
+  const spread = document.getElementById('spread').value;
+  const ca = document.getElementById('ca').value;
+  const remit = document.getElementById('remit').value;
+  const forex = document.getElementById('forex').value;
+  const gdp = document.getElementById('gdp').value;
+  const year = document.getElementById('year').value || '2025';
+  
+  console.log("Values:", { spread, ca, remit, forex, gdp, year });
+  
+  if (!spread || !ca || !remit || !forex || !gdp) {
+    document.getElementById('error').textContent = 'All fields required';
+    document.getElementById('error').classList.add('show');
+    return;
+  }
+  
+ const forex_cover = document.getElementById('forex_cover').value;
+  const t2_forex_val = document.getElementById('t2_forex').value;
+  
+  if (!spread || !ca || !remit || !forex_cover || !t2_forex_val || !gdp) {
+    document.getElementById('error').textContent = 'All fields required';
+    document.getElementById('error').classList.add('show');
+    return;
+  }
+  
+  const payload = {
+    inflation_spread: parseFloat(spread),
+    current_account: parseFloat(ca),
+    remittance_pct_gdp: parseFloat(remit),
+    t2_forex: parseInt(t2_forex_val),
+    gdp_growth: parseFloat(gdp),
+    forex_import_cover: parseFloat(forex_cover),
+    year: year
+  };
+  console.log("Payload:", payload);
+  
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('error').classList.remove('show');
+  document.getElementById('result').classList.remove('show');
+  
+  try {
+    console.log("Sending request...");
+    const response = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    
+    console.log("Response status:", response.status);
+    const data = await response.json();
+    console.log("Response data:", data);
+    
+    if (!response.ok) {
+      throw new Error(data.error || 'Prediction failed');
+    }
+    
+    showResult(data);
+  } catch (error) {
+    console.error("Error:", error);
+    document.getElementById('error').textContent = 'Error: ' + error.message;
+    document.getElementById('error').classList.add('show');
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+function showResult(result) {
+  const probPercent = Math.round(result.crisis_probability_pct);
+  const isStable = result.classification === 'STABLE';
+  
+  document.getElementById('prob').textContent = probPercent + '%';
+  document.getElementById('prob').className = 'prob-large ' + (isStable ? 'prob-stable' : 'prob-crisis');
+  
+  document.getElementById('classification').innerHTML = `
+    <p><strong>Classification:</strong> <span style="color: ${isStable ? '#2c7a4b' : '#c0392b'}; font-weight: bold;">${result.classification}</span></p>
+  `;
+  
+  let shapHtml = '<h3>Feature Contributions</h3>';
+  const entries = Object.entries(result.shap_contributions).sort((a,b) => Math.abs(b[1]) - Math.abs(a[1]));
+  entries.forEach(([key, val]) => {
+    const isPos = val > 0;
+    shapHtml += `<p><strong>${key}:</strong> ${val.toFixed(4)} ${isPos ? '→ Crisis' : '→ Stable'}</p>`;
+  });
+  
+  document.getElementById('shap').innerHTML = shapHtml;
+  document.getElementById('result').classList.add('show');
+}
+</script>
+
+</body>
+</html>

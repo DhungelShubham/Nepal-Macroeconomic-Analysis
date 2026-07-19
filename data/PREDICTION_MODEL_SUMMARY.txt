@@ -1,0 +1,33 @@
+
+# Nepal Economic Distress Early Warning System
+# Final Prediction Model
+
+## Input Format (5 features required):
+1. nepal_india_inflation_spread_lag1: Nepal inflation - India inflation (%)
+2. current_account_lag1: Current account balance (% of GDP)
+3. remittance_pct_gdp_lag1: Remittances (% of GDP)
+4. t2_forex_lag1: Binary (1 if forex < 7 months, 0 otherwise)
+5. gdp_growth_lag1: GDP growth rate (%)
+
+## Output:
+- Crisis probability: 0-100%
+- Classification: CRISIS or STABLE
+- SHAP breakdown: Feature contributions to prediction
+
+## Model Performance (on 61-row augmented dataset):
+- F1 Score: 0.864
+- Balanced Accuracy: 0.882
+- Recall: 0.792 (catches 79.2% of crisis years)
+- Precision: 0.950 (95% of crisis predictions are correct)
+
+## Example Prediction:
+Year 2024: 19.1% crisis probability → STABLE
+All features pushing toward stability (negative SHAP values)
+Inference: No distress signals detected for 2024
+
+## Key Findings:
+1. Nepal-India inflation spread is the dominant predictor
+2. Current account balance is secondary signal
+3. Forex stress trigger (t2) has significant weight
+4. Model trained on 61 observations (39.3% crisis rate)
+5. Augmentation via Gaussian Copula improved model robustness
