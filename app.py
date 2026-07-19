@@ -1,110 +1,221 @@
 from flask import Flask, render_template, request, jsonify
 from flask_cors import CORS
-import pickle
 import numpy as np
+import pickle
 import shap
 import traceback
 
-app = Flask(__name__, template_folder='templates')
+# ==========================================================
+# Flask Configuration
+# ==========================================================
+
+app = Flask(__name__, template_folder="templates")
 CORS(app)
 
-print("\n" + "="*60)
-print("LOADING MODEL")
-print("="*60)
+print("\n" + "=" * 60)
+print("NEPAL ECONOMIC DISTRESS EARLY WARNING SYSTEM")
+print("=" * 60)
+
+# ==========================================================
+# Load Model Package
+# ==========================================================
 
 try:
-    with open('./data/final_model_optimized_xgb.pkl', 'rb') as f:
+    with open("./data/nepal_ews_final_model.pkl", "rb") as f:
         model_pkg = pickle.load(f)
-    model = model_pkg['model']
+
+    model = model_pkg["model"]
+
+    feature_cols = model_pkg.get(
+        "feature_cols",
+        [
+            "nepal_india_inflation_spread_lag1",
+            "current_account_lag1",
+            "remittance_pct_gdp_lag1",
+            "t2_forex_lag1",
+            "gdp_growth_lag1",
+        ],
+    )
+
+    explainer = model_pkg.get("explainer")
+
     print("✓ Model loaded successfully")
+    print(f"✓ Features expected : {model.n_features_in_}")
+    print(f"✓ Feature names     : {feature_cols}")
+
 except Exception as e:
-    print(f"✗ FAILED to load model: {e}")
-    model = None
+    print("\nFAILED TO LOAD MODEL")
+    print(e)
+    raise
 
-feature_cols = ['nepal_india_inflation_spread_lag1', 'current_account_lag1',
-                'remittance_pct_gdp_lag1', 't2_forex_lag1', 'gdp_growth_lag1']
-print(f"✓ Expected features: {feature_cols}")
+# ==========================================================
+# Helper Functions
+# ==========================================================
 
-print("\nLOADING SHAP EXPLAINER")
-print("="*60)
-try:
-    explainer = shap.TreeExplainer(model)
-    print("✓ SHAP explainer ready")
-except Exception as e:
-    print(f"✗ SHAP error: {e}")
-    explainer = None
+def compute_shap_values(x):
+    """
+    Returns a 1D SHAP vector regardless of SHAP version.
+    """
 
-@app.route('/')
-def index():
-    print("GET / - serving index.html")
-    return render_template('index.html')
+    values = explainer.shap_values(x)
 
-@app.route('/api/predict', methods=['POST'])
+    values = np.array(values)
+
+    if values.ndim == 1:
+        return values
+
+    if values.ndim == 2:
+        return values[0]
+
+    if values.ndim == 3:
+        return values[0, :, -1]
+
+    raise ValueError(f"Unexpected SHAP shape: {values.shape}")
+
+
+# ==========================================================
+# Routes
+# ==========================================================
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+
+@app.route("/api/predict", methods=["POST"])
 def predict():
-    print("\n" + "="*60)
-    print("PREDICTION REQUEST")
-    print("="*60)
-    
+
     try:
+
         data = request.get_json()
-        print(f"Request JSON: {data}")
-        
-        # Extract and convert
-        spread = float(data['inflation_spread'])
-        ca = float(data['current_account'])
-        remit = float(data['remittance_pct_gdp'])
-        t2_forex = int(data['t2_forex'])
-        gdp = float(data['gdp_growth'])
-        forex_cover = float(data['forex_import_cover'])
-        year = data.get('year', '2025')
-        
-        print(f"\nParsed values:")
-        print(f"  spread: {spread}")
-        print(f"  ca: {ca}")
-        print(f"  remit: {remit}")
-        print(f"  t2_forex: {t2_forex}")
-        print(f"  gdp: {gdp}")
-        print(f"  forex_cover: {forex_cover}")
-        print(f"  year: {year}")
-        
-        # Create input array with 6 features in correct order
-        X = np.array([[spread, ca, remit, t2_forex, gdp, forex_cover]], dtype=np.float32)
-        print(f"\nX shape: {X.shape}")
-        print(f"X: {X}")
-        
-        # Predict
-        print(f"\nRunning prediction...")
-        prob = model.predict_proba(X)[0][1]
-        pred = model.predict(X)[0]
-        
-        print(f"  Probability: {prob}")
-        print(f"  Prediction: {pred}")
-        
+
+        if data is None:
+            return jsonify(
+                {"error": "No JSON data received"}
+            ), 400
+
+        # --------------------------------------------------
+        # Read Inputs
+        # --------------------------------------------------
+
+        inflation_spread = float(data["inflation_spread"])
+
+        current_account = float(data["current_account"])
+
+        remittance = float(data["remittance_pct_gdp"])
+
+        forex_cover = float(data["forex_import_cover"])
+
+        gdp_growth = float(data["gdp_growth"])
+
+        year = str(data.get("year", "2025"))
+
+        # --------------------------------------------------
+        # Feature Engineering
+        # --------------------------------------------------
+
+        t2_forex = 1 if forex_cover < 7 else 0
+
+        # --------------------------------------------------
+        # Build Feature Vector
+        # EXACT ORDER USED DURING TRAINING
+        # --------------------------------------------------
+
+        X = np.array(
+            [[
+                inflation_spread,
+                current_account,
+                remittance,
+                t2_forex,
+                gdp_growth
+            ]],
+            dtype=np.float32,
+        )
+
+        # --------------------------------------------------
+        # Prediction
+        # --------------------------------------------------
+
+        probability = float(model.predict_proba(X)[0][1])
+
+        prediction = int(model.predict(X)[0])
+
+        # --------------------------------------------------
         # SHAP
-        print(f"\nComputing SHAP...")
-        shap_vals = explainer.shap_values(X)[0]
-        print(f"  SHAP values: {shap_vals}")
-        
+        # --------------------------------------------------
+
+        shap_values = compute_shap_values(X)        # --------------------------------------------------
+        # Convert SHAP to Dictionary
+        # --------------------------------------------------
+
+        shap_dict = {}
+
+        for feature, value in zip(feature_cols, shap_values):
+            shap_dict[feature] = float(value)
+
+        # --------------------------------------------------
+        # Build Response
+        # --------------------------------------------------
+
         result = {
-            'year': year,
-            'crisis_probability': float(prob),
-            'crisis_probability_pct': float(prob * 100),
-            'classification': 'CRISIS' if pred == 1 else 'STABLE',
-            'shap_contributions': {
-                'nepal_india_inflation_spread_lag1': float(shap_vals[0]),
-                'current_account_lag1': float(shap_vals[1]),
-                'remittance_pct_gdp_lag1': float(shap_vals[2]),
-                't2_forex_lag1': float(shap_vals[3]),
-                'gdp_growth_lag1': float(shap_vals[4]),
-                'forex_import_cover_lag1': float(shap_vals[5])
+            "success": True,
+            "year": year,
+            "classification": "CRISIS" if prediction == 1 else "STABLE",
+            "crisis_probability": probability,
+            "crisis_probability_pct": round(probability * 100, 2),
+
+            "inputs": {
+                "inflation_spread": inflation_spread,
+                "current_account": current_account,
+                "remittance_pct_gdp": remittance,
+                "forex_import_cover": forex_cover,
+                "t2_forex": t2_forex,
+                "gdp_growth": gdp_growth
+            },
+
+            "shap_contributions": shap_dict,
+
+            "model_information": {
+                "model": "XGBoost",
+                "training_samples": int(model_pkg["training_data_shape"][0]),
+                "features": len(feature_cols),
+                "training_crisis_rate": float(model_pkg["training_crisis_rate"]),
+                "base_rate": float(model_pkg["base_rate"]),
+                "f1_score": float(model_pkg["performance"]["f1"]),
+                "precision": float(model_pkg["performance"]["precision"]),
+                "recall": float(model_pkg["performance"]["recall"])
             }
         }
-        
-        print(f"\n✓ SUCCESS")
-        print(f"Result: {result}\n")
+
         return jsonify(result), 200
-    
+
     except Exception as e:
-        print(f"\n✗ ERROR: {str(e)}")
+
+        print("\n" + "=" * 60)
+        print("PREDICTION ERROR")
+        print("=" * 60)
         traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+# ==========================================================
+# Run Application
+# ==========================================================
+
+if __name__ == "__main__":
+
+    print("\n" + "=" * 60)
+    print("SERVER READY")
+    print("=" * 60)
+    print("Open: http://127.0.0.1:5000")
+    print("=" * 60)
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=True
+    )
