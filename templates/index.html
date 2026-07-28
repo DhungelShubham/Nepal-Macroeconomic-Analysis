@@ -36,6 +36,14 @@
                 Explainable Machine Learning Dashboard
             </p>
 
+            <a
+                href="{{ url_for('dashboard_page') }}"
+                class="secondary-btn dashboard-link"
+                target="_blank"
+                rel="noopener noreferrer">
+                Open Full Dashboard
+            </a>
+
         </div>
 
     </header>
@@ -60,7 +68,7 @@
                     id="resetBtn"
                     class="secondary-btn"
                     type="button">
-                    Reset to 2024
+                    Reset to 2025
                 </button>
 
             </div>
@@ -217,7 +225,7 @@
                     <input
                         type="text"
                         id="year"
-                        value="2024"
+                        value="2025"
                         placeholder="2025">
 
                 </div>
@@ -249,49 +257,75 @@
 
             <div class="prediction-content">
 
-                <div class="prediction-year">
+                <div class="result-card">
 
-                    Scenario
+                    <div class="result-card-top">
 
-                    <span id="resultYear">
+                        <div class="result-heading">
 
-                        2024
+                            <p class="result-kicker">Economic distress outlook</p>
 
-                    </span>
+                            <div class="prediction-year">
 
-                </div>
+                                Scenario
 
-                <div
-                    id="probability"
-                    class="probability">
+                                <span id="resultYear">
 
-                    --
+                                    2025
 
-                </div>
+                                </span>
 
-                <div
-                    id="classification"
-                    class="classification neutral">
+                            </div>
 
-                    Awaiting Prediction
+                        </div>
 
-                </div>
+                        <div
+                            id="classification"
+                            class="classification neutral">
 
-                <div class="risk-section">
+                            Awaiting Prediction
 
-                    <div class="risk-label">
-
-                        Crisis Probability
+                        </div>
 
                     </div>
 
-                    <div class="risk-bar">
+                    <div class="result-value-block">
 
                         <div
-                            id="riskFill"
-                            class="risk-fill">
+                            id="probability"
+                            class="probability">
+
+                            --
 
                         </div>
+
+                        <p class="result-caption">Probability of distress</p>
+
+                    </div>
+
+                    <div class="risk-section">
+
+                        <div class="risk-meta">
+
+                            <span class="risk-label">Risk intensity</span>
+
+                            <span id="riskText" class="risk-text">Ready</span>
+
+                        </div>
+
+                        <div class="risk-bar">
+
+                            <div
+                                id="riskFill"
+                                class="risk-fill">
+
+                            </div>
+
+                        </div>
+
+                        <p id="riskDescription" class="risk-description">
+                            Submit a scenario to view the distress outlook.
+                        </p>
 
                     </div>
 
@@ -315,126 +349,18 @@
 
             </div>
 
-            <div id="shapContainer">
+            <div id="shapContainer" class="shap-container">
 
-                <div class="shap-row">
+                <div class="shap-legend">
 
-                    <div class="feature-name">
-                        Inflation Spread
-                    </div>
+                    <span class="legend-chip positive">Raises risk</span>
 
-                    <div class="shap-bar">
-
-                        <div
-                            id="bar_inflation"
-                            class="bar stable"
-                            style="width:0%">
-                        </div>
-
-                    </div>
-
-                    <div
-                        id="value_inflation"
-                        class="feature-value">
-                        --
-                    </div>
+                    <span class="legend-chip negative">Reduces risk</span>
 
                 </div>
 
-                <div class="shap-row">
-
-                    <div class="feature-name">
-                        Current Account
-                    </div>
-
-                    <div class="shap-bar">
-
-                        <div
-                            id="bar_ca"
-                            class="bar stable"
-                            style="width:0%">
-                        </div>
-
-                    </div>
-
-                    <div
-                        id="value_ca"
-                        class="feature-value">
-                        --
-                    </div>
-
-                </div>
-
-                <div class="shap-row">
-
-                    <div class="feature-name">
-                        Remittance
-                    </div>
-
-                    <div class="shap-bar">
-
-                        <div
-                            id="bar_remit"
-                            class="bar stable"
-                            style="width:0%">
-                        </div>
-
-                    </div>
-
-                    <div
-                        id="value_remit"
-                        class="feature-value">
-                        --
-                    </div>
-
-                </div>
-
-                <div class="shap-row">
-
-                    <div class="feature-name">
-                        Forex Trigger
-                    </div>
-
-                    <div class="shap-bar">
-
-                        <div
-                            id="bar_forex"
-                            class="bar stable"
-                            style="width:0%">
-                        </div>
-
-                    </div>
-
-                    <div
-                        id="value_forex"
-                        class="feature-value">
-                        --
-                    </div>
-
-                </div>
-
-                <div class="shap-row">
-
-                    <div class="feature-name">
-                        GDP Growth
-                    </div>
-
-                    <div class="shap-bar">
-
-                        <div
-                            id="bar_gdp"
-                            class="bar stable"
-                            style="width:0%">
-                        </div>
-
-                    </div>
-
-                    <div
-                        id="value_gdp"
-                        class="feature-value">
-                        --
-                    </div>
-
+                <div class="shap-empty">
+                    Submit a scenario to view ranked feature contributions.
                 </div>
 
             </div>
@@ -524,6 +450,31 @@
                     <span class="info-value">
                         Crisis Probability
                     </span>
+
+                </div>
+
+            </div>
+
+            <div class="history-section">
+
+                <div class="history-header">
+
+                    <h3>Prediction History</h3>
+
+                    <button
+                        id="clearHistoryBtn"
+                        class="secondary-btn history-btn"
+                        type="button">
+                        Clear
+                    </button>
+
+                </div>
+
+                <div id="historyList" class="history-list">
+
+                    <div class="history-empty">
+                        No saved predictions yet.
+                    </div>
 
                 </div>
 

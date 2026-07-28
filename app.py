@@ -1,6 +1,7 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_file, abort
 from flask_cors import CORS
 import numpy as np
+import os
 import pickle
 import shap
 import traceback
@@ -80,6 +81,16 @@ def compute_shap_values(x):
 @app.route("/")
 def home():
     return render_template("index.html")
+
+
+@app.route("/dashboard")
+def dashboard_page():
+    dashboard_path = os.path.join(app.root_path, "dashboard", "index.html")
+
+    if not os.path.exists(dashboard_path):
+        abort(404)
+
+    return send_file(dashboard_path, mimetype="text/html")
 
 
 @app.route("/api/predict", methods=["POST"])
@@ -201,7 +212,6 @@ def predict():
             "error": str(e)
         }), 500
 
-
 # ==========================================================
 # Run Application
 # ==========================================================
@@ -217,5 +227,6 @@ if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
         port=5000,
-        debug=True
+        debug=True,
+        use_reloader=False
     )

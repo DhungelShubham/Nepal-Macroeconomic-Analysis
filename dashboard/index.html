@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nepal Economic Distress — Early Warning System</title>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
   :root {
@@ -85,6 +85,24 @@
     color: var(--ink-mid);
     margin-bottom: 1.5rem;
     max-width: 680px;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.95rem;
+    border-radius: 999px;
+    background: white;
+    border: 1px solid var(--paper-rule);
+    color: var(--accent);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(15,23,42,.04);
+  }
+  .back-link:hover {
+    background: var(--accent-soft);
   }
   .meta-row {
     display: flex;
@@ -409,14 +427,323 @@
     .tab { padding: 0.75rem 0.9rem; font-size: 12px; }
     h1 { font-size: 1.4rem; }
   }
+
+  :root {
+    --primary:#1E3A8A;
+    --primary-light:#3B82F6;
+    --background:#F4F7FB;
+    --card:#FFFFFF;
+    --border:#E5E7EB;
+    --text:#1F2937;
+    --muted:#6B7280;
+    --stable:#16A34A;
+    --crisis:#DC2626;
+    --shadow:0 12px 30px rgba(0,0,0,.08);
+    --radius:18px;
+  }
+
+  body {
+    background:var(--background);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+  }
+
+  .masthead {
+    background:linear-gradient(135deg,#ffffff 0%,#f8fbff 100%);
+    border-bottom:none;
+    padding:32px 0 24px;
+    box-shadow:0 8px 24px rgba(15,23,42,.03);
+  }
+
+  .masthead-inner {
+    max-width:1400px;
+    padding:0 2rem;
+  }
+
+  .journal-tag {
+    color:var(--primary);
+    font-weight:700;
+    letter-spacing:.15em;
+    margin-bottom:12px;
+  }
+
+  h1 {
+    font-family:'Inter',sans-serif;
+    font-size:clamp(1.8rem,3.2vw,2.7rem);
+    color:var(--text);
+    margin-bottom:10px;
+  }
+
+  .subtitle {
+    font-family:'Inter',sans-serif;
+    font-style:normal;
+    color:var(--muted);
+    font-size:1rem;
+    margin-bottom:0;
+  }
+
+  .meta-row {
+    margin-top:14px;
+    color:var(--muted);
+  }
+
+  .tab-bar {
+    background:transparent;
+    border-bottom:none;
+    margin-bottom:24px;
+  }
+
+  .tab-bar-inner {
+    max-width:1400px;
+    padding:0 2rem;
+    gap:10px;
+  }
+
+  .tab {
+    padding:10px 14px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    background:#fff;
+    color:var(--muted);
+    font-weight:600;
+    box-shadow:0 4px 12px rgba(15,23,42,.04);
+  }
+
+  .tab.active {
+    background:var(--primary);
+    color:white;
+    border-color:var(--primary);
+  }
+
+  .main {
+    max-width:1400px;
+    padding:0 2rem 3rem;
+  }
+
+  .section.active {
+    display:grid;
+    gap:20px;
+  }
+
+  .stat-grid {
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:16px;
+    border:none;
+    background:transparent;
+    margin-bottom:0;
+  }
+
+  .stat-card {
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:18px 20px;
+  }
+
+  .stat-label {
+    color:var(--muted);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+  }
+
+  .stat-value {
+    font-family:'Inter',sans-serif;
+    font-size:1.6rem;
+    color:var(--text);
+  }
+
+  .chart-panel {
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    margin-bottom:0;
+  }
+
+  .chart-header {
+    padding:18px 20px;
+    border-bottom:1px solid var(--border);
+  }
+
+  .chart-title {
+    font-family:'Inter',sans-serif;
+    font-size:1rem;
+    font-weight:700;
+    color:var(--text);
+  }
+
+  .chart-note {
+    color:var(--muted);
+    font-size:12px;
+    font-weight:600;
+  }
+
+  .chart-body {
+    padding:20px;
+  }
+
+  .toggle-row {
+    padding:14px 20px;
+    background:#f8fbff;
+    border-bottom:1px solid var(--border);
+  }
+
+  .pill {
+    padding:6px 12px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:white;
+    color:var(--muted);
+    font-weight:600;
+    transition:.2s;
+  }
+
+  .pill.on {
+    background:var(--primary);
+    color:white;
+    border-color:var(--primary);
+  }
+
+  .pill.crisis-pill.on {
+    background:var(--crisis);
+    border-color:var(--crisis);
+  }
+
+  .legend {
+    padding:0 20px 20px;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  .legend span {
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  .table-controls {
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+
+  .search-box {
+    flex:1;
+    min-width:220px;
+    padding:11px 14px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    background:white;
+    box-shadow:0 4px 12px rgba(15,23,42,.04);
+  }
+
+  .filter-btn {
+    padding:10px 14px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    background:white;
+    color:var(--muted);
+    font-weight:600;
+  }
+
+  .filter-btn.active,
+  .filter-btn.crisis-filter.active {
+    background:var(--primary);
+    color:white;
+    border-color:var(--primary);
+  }
+
+  .data-table-wrap {
+    padding:10px 20px 20px;
+  }
+
+  table {
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0;
+    overflow:hidden;
+    border-radius:12px;
+  }
+
+  th, td {
+    padding:12px 10px;
+    text-align:left;
+    border-bottom:1px solid var(--border);
+    font-size:13px;
+  }
+
+  th {
+    color:var(--muted);
+    font-weight:700;
+    background:#f8fbff;
+  }
+
+  tr:last-child td {
+    border-bottom:none;
+  }
+
+  .table-footer {
+    padding:0 20px 20px;
+    color:var(--muted);
+    font-size:12px;
+  }
+
+  .threshold-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:12px;
+    padding:20px;
+    background:#f8fbff;
+  }
+
+  .threshold-card {
+    background:white;
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:14px;
+    box-shadow:0 4px 12px rgba(15,23,42,.04);
+  }
+
+  .threshold-label {
+    font-size:12px;
+    font-weight:700;
+    color:var(--primary);
+    margin-bottom:6px;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+  }
+
+  .threshold-rule {
+    font-size:14px;
+    font-weight:600;
+    color:var(--text);
+  }
+
+  @media (max-width: 800px) {
+    .masthead-inner,
+    .tab-bar-inner,
+    .main {
+      padding-left:1rem;
+      padding-right:1rem;
+    }
+
+    .tab-bar-inner {
+      flex-wrap:wrap;
+    }
+  }
 </style>
 </head>
 <body>
 
 <div class="masthead">
   <div class="masthead-inner">
+    <a class="back-link" href="/">← Back to main page</a>
     <h1>Nepal Macroeconomic Analysis</h1>
-    <p class="subtitle">A threshold-based crisis labeling and indicator analysis for economic distress prediction, 1995–2024.</p>
+    <p class="subtitle">A threshold-based crisis labeling and indicator analysis for economic distress prediction, 1995–2025.</p>
   </div>
 </div>
 
@@ -449,7 +776,7 @@
       </div>
       <div class="chart-body">
         <div style="position:relative;height:260px;">
-          <canvas id="c1" role="img" aria-label="GDP growth and inflation 1995-2024 with crisis years shaded">GDP and inflation trends.</canvas>
+          <canvas id="c1" role="img" aria-label="GDP growth and inflation 1995-2025 with crisis years shaded">GDP and inflation trends.</canvas>
         </div>
       </div>
       <div class="legend">
@@ -468,7 +795,7 @@
       </div>
       <div class="chart-body">
         <div style="position:relative;height:220px;">
-          <canvas id="c2" role="img" aria-label="Forex reserves months of import cover 1995-2024">Forex reserves.</canvas>
+          <canvas id="c2" role="img" aria-label="Forex reserves months of import cover 1995-2025">Forex reserves.</canvas>
         </div>
       </div>
       <div class="legend">
@@ -489,7 +816,7 @@
       </div>
       <div class="chart-body">
         <div style="position:relative;height:220px;">
-          <canvas id="c3" role="img" aria-label="Remittance percent GDP and YoY growth 1995-2024">Remittance trends.</canvas>
+          <canvas id="c3" role="img" aria-label="Remittance percent GDP and YoY growth 1995-2025">Remittance trends.</canvas>
         </div>
       </div>
       <div class="legend">
@@ -506,7 +833,7 @@
       </div>
       <div class="chart-body">
         <div style="position:relative;height:200px;">
-          <canvas id="c4" role="img" aria-label="India GDP growth 1995-2024">India GDP growth.</canvas>
+          <canvas id="c4" role="img" aria-label="India GDP growth 1995-2025">India GDP growth.</canvas>
         </div>
       </div>
     </div>
@@ -519,7 +846,7 @@
       </div>
       <div class="chart-body">
         <div style="position:relative;height:180px;">
-          <canvas id="c5" role="img" aria-label="Number of crisis triggers fired per year 1995-2024">Triggers per year.</canvas>
+          <canvas id="c5" role="img" aria-label="Number of crisis triggers fired per year 1995-2025">Triggers per year.</canvas>
         </div>
       </div>
       <div class="legend">
@@ -625,7 +952,7 @@
             <tr><td>Nepal inflation</td><td>2022</td><td>7.67%</td><td>8.56%</td><td style="color:var(--crisis);">0.89%</td><td>NRB</td></tr>
             <tr><td>Nepal inflation</td><td>2023</td><td>7.12%</td><td>7.74%</td><td style="color:var(--crisis);">0.62%</td><td>NRB</td></tr>
             <tr><td>Nepal forex</td><td>2020</td><td>12.48 mo.</td><td>11.80 mo.</td><td style="color:var(--crisis);">0.68</td><td>NRB</td></tr>
-            <tr><td>Nepal forex</td><td>2024</td><td>12.97 mo.</td><td>12.00 mo.</td><td style="color:var(--crisis);">0.97</td><td>NRB</td></tr>
+            <tr><td>Nepal forex</td><td>2025</td><td>12.97 mo.</td><td>12.00 mo.</td><td style="color:var(--crisis);">0.97</td><td>NRB</td></tr>
             <tr><td>India GDP growth</td><td>2020</td><td>-5.78%</td><td>-6.60%</td><td style="color:var(--crisis);">0.82%</td><td>IMF</td></tr>
             <tr><td>India GDP growth</td><td>2021</td><td>9.69%</td><td>8.90%</td><td style="color:var(--crisis);">0.79%</td><td>IMF</td></tr>
             <tr><td>Current account</td><td>2021</td><td>-14.52%</td><td>-12.80%</td><td style="color:var(--crisis);">1.72%</td><td>IMF</td></tr>

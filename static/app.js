@@ -15,7 +15,7 @@ const DEFAULTS = {
 
     gdp: 3.66,
 
-    year: "2024"
+    year: "2025"
 
 };
 
@@ -32,6 +32,8 @@ const year = document.getElementById("year");
 
 const predictBtn = document.getElementById("predictBtn");
 const resetBtn = document.getElementById("resetBtn");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+const historyList = document.getElementById("historyList");
 
 const spreadValue = document.getElementById("spreadValue");
 const caValue = document.getElementById("caValue");
@@ -84,6 +86,104 @@ resetBtn.addEventListener("click",()=>{
     year.value=DEFAULTS.year;
 
     updateSliderValues();
+
+});
+
+// ------------------------------------------------------
+// Prediction History
+// ------------------------------------------------------
+
+function loadPredictionHistory(){
+
+    try{
+
+        const saved=localStorage.getItem("predictionHistory");
+
+        return saved?JSON.parse(saved):[];
+
+    }
+
+    catch{
+
+        return[];
+
+    }
+
+}
+
+function savePredictionHistory(history){
+
+    localStorage.setItem("predictionHistory",JSON.stringify(history));
+
+    renderPredictionHistory(history);
+
+}
+
+function renderPredictionHistory(history=loadPredictionHistory()){
+
+    if(!historyList){
+
+        return;
+
+    }
+
+    if(!history.length){
+
+        historyList.innerHTML=`<div class="history-empty">No saved predictions yet.</div>`;
+
+        return;
+
+    }
+
+    const rows=history.slice(0,8).map(entry=>{
+
+        const tone=(entry.classification||"").toUpperCase()==="STABLE"?"stable":((entry.classification||"").toUpperCase()==="WARNING"?"warning":"crisis");
+
+        return `<div class="history-entry">
+
+            <div class="history-meta">
+
+                <div class="history-year">${entry.year}</div>
+
+                <div class="history-prob">${Number(entry.probability).toFixed(1)}% probability</div>
+
+            </div>
+
+            <span class="history-pill ${tone}">${(entry.classification||"UNKNOWN").toUpperCase()}</span>
+
+        </div>`;
+
+    }).join("");
+
+    historyList.innerHTML=rows;
+
+}
+
+function addPredictionToHistory(result){
+
+    const history=loadPredictionHistory();
+
+    history.unshift({
+
+        year:result.year||year.value,
+
+        probability:Number(result.crisis_probability_pct)||0,
+
+        classification:String(result.classification||"UNKNOWN").toUpperCase()
+
+    });
+
+    history.splice(8);
+
+    savePredictionHistory(history);
+
+}
+
+clearHistoryBtn?.addEventListener("click",()=>{
+
+    localStorage.removeItem("predictionHistory");
+
+    renderPredictionHistory([]);
 
 });
 
@@ -145,6 +245,8 @@ async function predictScenario(e){
 
         }
 
+        addPredictionToHistory(result);
+
         displayPrediction(result);
 
     }
@@ -170,32 +272,78 @@ async function predictScenario(e){
 // Display Prediction
 // ======================================================
 
+function getStatusState(probability, classification){
+
+    const value=Math.max(0,Math.min(100,Number(probability)||0));
+
+    if(value>=70||/crisis/i.test(classification||"")){
+
+        return{
+
+            label:"Crisis",
+
+            tone:"crisis",
+
+            summary:"Urgent intervention is recommended."
+
+        };
+
+    }
+
+    if(value>=35||/warning/i.test(classification||"")){
+
+        return{
+
+            label:"Warning",
+
+            tone:"warning",
+
+            summary:"Elevated distress signals require attention."
+
+        };
+
+    }
+
+    return{
+
+        label:"Stable",
+
+        tone:"stable",
+
+        summary:"Conditions appear broadly stable."
+
+    };
+
+}
+
 function displayPrediction(result){
 
     document.getElementById("resultYear").innerText=result.year;
 
-    animateProbability(result.crisis_probability_pct);
+    const status=getStatusState(result.crisis_probability_pct,result.classification);
 
     const cls=document.getElementById("classification");
 
-    cls.innerText=result.classification;
+    cls.innerText=status.label;
 
-    cls.classList.remove("stable","crisis","neutral");
+    cls.classList.remove("stable","warning","crisis","neutral");
 
-    if(result.classification==="STABLE"){
+    cls.classList.add(status.tone);
 
-        cls.classList.add("stable");
+    const riskFill=document.getElementById("riskFill");
 
-    }
+    riskFill.classList.remove("stable","warning","crisis");
 
-    else{
+    riskFill.classList.add(status.tone);
 
-        cls.classList.add("crisis");
+    riskFill.style.width=Math.max(4,result.crisis_probability_pct)+"%";
 
-    }
+    document.getElementById("riskText").innerText=
+        Math.round(result.crisis_probability_pct)+"% risk";
 
-    document.getElementById("riskFill").style.width=
-        result.crisis_probability_pct+"%";
+    document.getElementById("riskDescription").innerText=status.summary;
+
+    animateProbability(result.crisis_probability_pct);
 
     drawShap(result.shap_contributions);
 
@@ -213,7 +361,7 @@ function animateProbability(target){
 
     const duration=700;
 
-    const step=20;
+    const step=16;
 
     const increment=target/(duration/step);
 
@@ -241,70 +389,95 @@ function animateProbability(target){
 
 function drawShap(shap){
 
-    const mapping={
+    const container=document.getElementById("shapContainer");
 
-        nepal_india_inflation_spread_lag1:[
-            "bar_inflation",
-            "value_inflation"
-        ],
+    if(!container){
 
-        current_account_lag1:[
-            "bar_ca",
-            "value_ca"
-        ],
+        return;
 
-        remittance_pct_gdp_lag1:[
-            "bar_remit",
-            "value_remit"
-        ],
+    }
 
-        t2_forex_lag1:[
-            "bar_forex",
-            "value_forex"
-        ],
+    const entries=Object.entries(shap||{}).map(([key,value])=>({
 
-        gdp_growth_lag1:[
-            "bar_gdp",
-            "value_gdp"
-        ]
+        key,
 
-    };
+        value:Number(value)||0,
 
-    const values=Object.values(shap);
+        label:(function(){
 
-    const max=Math.max(...values.map(v=>Math.abs(v)),1);
+            const labels={
 
-    Object.entries(mapping).forEach(([feature,ids])=>{
+                nepal_india_inflation_spread_lag1:"Inflation spread",
 
-        const value=shap[feature];
+                current_account_lag1:"Current account",
 
-        const width=(Math.abs(value)/max)*100;
+                remittance_pct_gdp_lag1:"Remittance",
 
-        const bar=document.getElementById(ids[0]);
+                t2_forex_lag1:"Forex trigger",
 
-        const text=document.getElementById(ids[1]);
+                gdp_growth_lag1:"GDP growth"
 
-        bar.style.width=width+"%";
+            };
 
-        if(value>=0){
+            return labels[key]||key.replace(/_/g," ");
 
-            bar.classList.remove("stable");
+        })()
 
-            bar.classList.add("crisis");
+    }));
 
-        }
+    entries.sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
 
-        else{
+    if(entries.length===0){
 
-            bar.classList.remove("crisis");
+        container.innerHTML=`<div class="shap-legend">
 
-            bar.classList.add("stable");
+            <span class="legend-chip positive">Raises risk</span>
 
-        }
+            <span class="legend-chip negative">Reduces risk</span>
 
-        text.innerText=value.toFixed(4);
+        </div>
 
-    });
+        <div class="shap-empty">Submit a scenario to view ranked feature contributions.</div>`;
+
+        return;
+
+    }
+
+    const max=Math.max(...entries.map(item=>Math.abs(item.value)),1);
+
+    const rows=entries.map(item=>{
+
+        const absWidth=(Math.abs(item.value)/max)*100;
+
+        const tone=item.value>=0?"positive":"negative";
+
+        const sign=item.value>=0?"+":"";
+
+        return `<div class="shap-row" title="${item.label}: ${item.value.toFixed(3)}">
+
+            <div class="feature-name">${item.label}</div>
+
+            <div class="shap-bar-track">
+
+                <div class="shap-bar-fill ${tone}" style="width:${absWidth}%"></div>
+
+            </div>
+
+            <div class="feature-value ${tone}">${sign}${item.value.toFixed(3)}</div>
+
+        </div>`;
+
+    }).join("");
+
+    container.innerHTML=`<div class="shap-legend">
+
+        <span class="legend-chip positive">Raises risk</span>
+
+        <span class="legend-chip negative">Reduces risk</span>
+
+    </div>
+
+    ${rows}`;
 
 }
 
@@ -317,4 +490,12 @@ document.getElementById("probability").innerText="--";
 document.getElementById("classification").innerText=
     "Awaiting Prediction";
 
+document.getElementById("classification").className="classification neutral";
+
 document.getElementById("riskFill").style.width="0%";
+document.getElementById("riskFill").className="risk-fill";
+document.getElementById("riskText").innerText="Ready";
+document.getElementById("riskDescription").innerText=
+    "Submit a scenario to view the distress outlook.";
+
+renderPredictionHistory();
